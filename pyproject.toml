@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "infernal-gpu"
-version = "0.1.0"
+version = "0.2.0"
 description = "GPU covariance-model calibration and search for Infernal, with results matching Infernal"
 readme = "README.md"
 license = "BSD-3-Clause"

@@ -1,6 +1,7 @@
 """infernal-gpu command line: one entry point for the package's commands.
 
-    infernal-gpu calibrate IN.cm OUT.cm [--gpu N]             GPU replacement for cmcalibrate
+    infernal-gpu calibrate IN.cm OUT.cm [--gpu N] [--adaptive [--seqs-ext64 F]]
+                                                             GPU replacement for cmcalibrate (with optional AA-Fit / AA-Fit+)
     infernal-gpu search --out-dir D --cm-lib LIB --fasta F --infernal-bin DIR --n-models N [-- scanner options]
                                                              filter-free search, streamed native refinement
     infernal-gpu hybrid --cm LIB --fasta F --out-dir D --envdump-cmsearch X --infernal-bin DIR [--filter relaxed]

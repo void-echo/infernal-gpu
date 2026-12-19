@@ -28,6 +28,11 @@
  *   --calib-budget N    Root cells exported per exact calibration pass (1.6e7)
  *   --gtailn N, --ltailn N  Hits/Mb fitted in glocal/local modes (cmcalibrate
  *                       defaults 250 and 750)
+ *
+ * Calibration environment variables:
+ *   GPU_ONLY_ECMLI=1    In --calibrate mode, run only local Inside (ECMLI)
+ *   GPU_TAIL_DIR=DIR    In --calibrate mode, write each mode's descending
+ *                       fitted float32 tail scores to DIR/<cm_name>_<mode>.f32
  */
 
 #include <cstdio>
@@ -660,6 +665,8 @@ int main(int argc, char **argv) {
             const int nseq = (int)seqs.size();
             const double total_res = (double)scanned_residues;
             for (int mode = 0; mode < 4; mode++) {
+                const char *only_ecmli = getenv("GPU_ONLY_ECMLI");
+                if (only_ecmli && only_ecmli[0] != '\0' && strcmp(only_ecmli, "0") != 0 && mode != 3) continue;
                 const bool is_local = mode >= 2, is_inside = (mode & 1) != 0;
                 const double tm0 = now_sec();
                 GPU_CM_Host *cmm = cm;
@@ -1008,6 +1015,23 @@ int main(int argc, char **argv) {
                 mean /= (double)nfit;
                 double lambda = 1.0 / mean;
                 double mu_extrap = mu - log(1.0 / (double)tailp) / lambda;
+                if (const char *tdir = getenv("GPU_TAIL_DIR")) {
+                    if (tdir[0] != '\0') {
+                        std::string nm = cm->name;
+                        for (size_t ci = 0; ci < nm.size(); ci++)
+                            if (nm[ci] == '/' || nm[ci] == ' ') nm[ci] = '_';
+                        char tpath[1024];
+                        snprintf(tpath, sizeof(tpath), "%s/%s_%s.f32", tdir, nm.c_str(), mode_name[mode]);
+                        FILE *tfp = fopen(tpath, "wb");
+                        if (tfp) {
+                            fwrite(all_tail.data(), sizeof(float), (size_t)nfit, tfp);
+                            fclose(tfp);
+                        } else {
+                            fprintf(stderr, "  [WARN] CM %s %s: cannot write tail dump %s\n",
+                                    cm->name, mode_name[mode], tpath);
+                        }
+                    }
+                }
                 fprintf(calib_fp, "%s\t%s\t%s\t%.5f\t%.5f\t%.5f\t%.0f\t%ld\t%f\t%ld\t%d\t%d\t%.3f\t%ld\t%ld\t%d\t%.3f\n",
                         cm->name, cm->acc, mode_name[mode], lambda, mu_extrap, mu, total_res, nrand, tailp, nfit,
                         P == nseq ? 1 : 0, P, cut < -1e28f ? 0.0f : cut, cells_exact, cells_tail, passes, now_sec() - tm0);
